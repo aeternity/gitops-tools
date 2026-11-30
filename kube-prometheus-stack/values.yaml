@@ -827,6 +827,18 @@ kube-prometheus-stack:
           annotations:
             summary: "[{{ $labels.env }}] Aeternity Mainnet monitor is down."
             description: "{{ $labels.instance }} of job {{ $labels.job }} has been down for more than 10 minutes."
+      - name: aenode-http-alerts
+        rules:
+        - alert: AeNodeHttpRequestsRejected
+          expr: |
+            sum by (env, instance) (rate(aecore_queues_size{job="sd_statsd_exporter", exported_name=~"http_.*", status="rejected"}[10m]))
+            / sum by (env, instance) (rate(aecore_queues_size{job="sd_statsd_exporter", exported_name=~"http_.*"}[10m])) > 0.05
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "[{{ $labels.env }}] {{ $labels.instance }} rejects over 5% of HTTP requests"
+            description: "{{ $value | humanizePercentage }} of HTTP requests on {{ $labels.instance }} were rejected by the node load regulators (served as 503) over the last 10 minutes."
       - name: aenode-p2p-alerts
         rules:
         - alert: AeNodeOutOfSync
